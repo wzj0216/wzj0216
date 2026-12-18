@@ -1,0 +1,41 @@
+{
+  "id": "prism_voiceover_1",
+  "pluginKey": "@official-plugins/ai-speech-synthesis",
+  "pluginVersion": "1.0.13",
+  "name": "PRISM 配音",
+  "description": "文本转语音，支持多音色与语速调节。",
+  "icon": "https://lf3-static.bytednsdoc.com/obj/eden-cn/LMfspH/ljhwZthlaukjlkulzlp/miao/miaoda_plugin/ai-speech-synthesis.svg",
+  "paramsSchema": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string",
+        "description": "待合成的文本内容，最多支持 3000 个字符"
+      },
+      "voiceType": {
+        "type": "string",
+        "description": "音色选择。女声用 zh_female_qingxinnvsheng_mars_bigtts，男声用 zh_male_qingshuangnanda_mars_bigtts"
+      },
+      "speedRatio": {
+        "type": "string",
+        "description": "语速选择。可选值：1.0（正常）、1.2（快1.2倍）、1.5（快1.5倍）、2.0（快2倍）、0.8（慢0.8倍）、0.5（慢0.5倍）、0.2（慢0.2倍）"
+      },
+      "volumeRatio": {
+        "type": "string",
+        "description": "音量选择。可选值：1.0（正常）、1.2（高1.2倍）、1.5（高1.5倍）、2.0（高2倍）、0.8（低0.8倍）、0.5（低0.5倍）"
+      }
+    },
+    "required": [
+      "text"
+    ]
+  },
+  "formValue": {
+    "text": "{{input.text}}",
+    "voiceType": "{{input.voiceType}}",
+    "speedRatio": "{{input.speedRatio}}",
+    "volumeRatio": "{{input.volumeRatio}}"
+  },
+  "createdAt": 1797257036120,
+  "updatedAt": 1797257036120,
+  "createdBy": 0
+}

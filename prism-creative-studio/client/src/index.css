@@ -1,0 +1,229 @@
+@import url("https://miaoda.feishu.cn/fonts/css2?family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap");
+@import '@lark-apaas/client-toolkit/lib/index.css';
+@import "tw-animate-css";
+@import "./tailwind-theme.css";
+@import "./typography.css";
+
+@config "../../tailwind.config.ts";
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: hsl(246 88% 70% / 0.35);
+  color: #fff;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: hsl(246 24% 24% / 0.7);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(246 30% 34% / 0.9);
+  background-clip: content-box;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
+.font-display {
+  font-family: 'Space Grotesk', 'Noto Sans SC', var(--font-sans);
+  letter-spacing: -0.02em;
+}
+
+.lucide {
+  stroke-width: 1.6;
+}
+
+/* 记忆点：棱镜虹彩 —— 渐变描边玻璃卡与流动光带 */
+.prism-glass {
+  background:
+    linear-gradient(160deg, hsl(246 30% 12% / 0.86), hsl(244 32% 7% / 0.9));
+  backdrop-filter: blur(18px);
+  border: 1px solid hsl(246 26% 24% / 0.7);
+}
+
+.prism-glass-soft {
+  background: linear-gradient(160deg, hsl(246 30% 12% / 0.6), hsl(244 32% 8% / 0.72));
+  backdrop-filter: blur(14px);
+  border: 1px solid hsl(246 26% 22% / 0.55);
+}
+
+.prism-edge {
+  position: relative;
+}
+.prism-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    hsl(188 94% 62% / 0.55),
+    hsl(246 88% 70% / 0.18) 40%,
+    hsl(300 82% 70% / 0.5)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.75;
+  transition: opacity 0.25s ease;
+}
+.prism-edge:hover::before {
+  opacity: 1;
+}
+
+.prism-gradient-text {
+  background: linear-gradient(100deg, hsl(188 94% 68%), hsl(246 88% 74%) 45%, hsl(300 82% 74%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.prism-glow {
+  box-shadow:
+    0 0 0 1px hsl(188 94% 62% / 0.18),
+    0 18px 50px -18px hsl(246 88% 60% / 0.45);
+}
+
+.prism-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.prism-aurora::before,
+.prism-aurora::after {
+  content: '';
+  position: absolute;
+  width: 46vw;
+  height: 46vw;
+  border-radius: 999px;
+  filter: blur(90px);
+  opacity: 0.42;
+}
+.prism-aurora::before {
+  top: -18vw;
+  left: -8vw;
+  background: radial-gradient(circle, hsl(246 88% 60% / 0.75), transparent 65%);
+  animation: prism-drift 22s ease-in-out infinite alternate;
+}
+.prism-aurora::after {
+  bottom: -22vw;
+  right: -6vw;
+  background: radial-gradient(circle, hsl(300 82% 60% / 0.6), transparent 65%);
+  animation: prism-drift 26s ease-in-out infinite alternate-reverse;
+}
+
+.prism-grid-bg {
+  background-image:
+    linear-gradient(hsl(246 26% 30% / 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(246 26% 30% / 0.12) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at 50% 0%, #000 20%, transparent 75%);
+}
+
+@keyframes prism-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6vw, 4vw, 0) scale(1.15);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.prism-shimmer {
+  background: linear-gradient(
+    100deg,
+    hsl(246 26% 16%) 20%,
+    hsl(246 30% 24%) 40%,
+    hsl(246 26% 16%) 60%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* 细腻噪点层 */
+.prism-grain {
+  background-image: radial-gradient(hsl(220 32% 96% / 0.035) 1px, transparent 1px);
+  background-size: 3px 3px;
+  opacity: 0.5;
+  mix-blend-mode: soft-light;
+  z-index: 0;
+}
+
+/* 自定义光标 */
+.prism-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+@media (pointer: fine) {
+  .prism-cursor-active,
+  .prism-cursor-active a,
+  .prism-cursor-active button,
+  .prism-cursor-active [role='button'] {
+    cursor: none;
+  }
+}
+@media (pointer: coarse) {
+  .prism-cursor {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .prism-aurora::before,
+  .prism-aurora::after,
+  .prism-shimmer {
+    animation: none !important;
+  }
+}

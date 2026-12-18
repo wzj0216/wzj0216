@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>专业网络仿真平台 · 共享链路带宽与流量</title>
+<style>
+:root{
+  --bg:#eef2f8; --card:#ffffff; --card2:#f6f9fe; --line:#e2e8f2;
+  --txt:#1e2a3a; --sub:#6b7a90; --primary:#2563eb; --primary2:#0891b2;
+  --ok:#10b981; --warn:#f59e0b; --bad:#ef4444; --purple:#8b5cf6;
+  --shadow:0 6px 22px rgba(30,58,110,.08); --shadow2:0 2px 10px rgba(30,58,110,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.6}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:var(--txt)}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#cbd5e3;border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+/* 顶栏 */
+header{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);box-shadow:var(--shadow2)}
+.hwrap{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:24px;padding:0 26px;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px;white-space:nowrap}
+.logo .dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary2));box-shadow:0 0 0 4px rgba(37,99,235,.12)}
+.nav{display:flex;gap:4px;height:100%}
+.nav button{padding:0 18px;color:var(--sub);font-weight:600;position:relative;height:100%}
+.nav button.on{color:var(--primary)}
+.nav button.on::after{content:"";position:absolute;left:18px;right:18px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--primary)}
+.hspacer{flex:1}
+.hpill{font-size:12px;color:var(--sub);background:var(--card2);padding:6px 12px;border-radius:20px;border:1px solid var(--line)}
+
+.wrap{max-width:1440px;margin:0 auto;padding:24px 26px 40px}
+.view{display:none}
+.view.on{display:block}
+
+/* 二级标签 */
+.subnav{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:var(--shadow2);margin-bottom:20px;flex-wrap:wrap}
+.subnav button{flex:1;min-width:120px;padding:11px 16px;border-radius:10px;color:var(--sub);font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px}
+.subnav button .n{width:20px;height:20px;border-radius:50%;background:#e7edf7;color:var(--sub);font-size:12px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.subnav button.on{background:linear-gradient(135deg,var(--primary),#3b82f6);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.28)}
+.subnav button.on .n{background:rgba(255,255,255,.25);color:#fff}
+.subpage{display:none}
+.subpage.on{display:block;animation:fade .3s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* 卡片与网格 */
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}
+.card h3{font-size:13px;letter-spacing:.4px;color:var(--sub);text-transform:uppercase;margin-bottom:18px;display:flex;align-items:center;gap:8px;font-weight:700}
+.card h3::before{content:"";width:5px;height:15px;border-radius:3px;background:linear-gradient(var(--primary),var(--primary2))}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;min-width:70px;padding:10px 8px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--sub);font-size:13px;font-weight:600;transition:.15s}
+.seg button:hover{border-color:var(--primary)}
+.seg button.on{background:linear-gradient(135deg,var(--primary),#3b82f6);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(37,99,235,.25)}
+.field{margin:16px 0}
+.field label{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:8px}
+.field label b{color:var(--primary);font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--primary);height:5px}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.switch:last-child{border-bottom:none}
+.sw{width:46px;height:26px;border-radius:20px;background:#d7deea;position:relative;transition:.2s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+.sw.on{background:var(--primary)}
+.sw.on::after{left:23px}
+
+/* 全局播放条 */
+.playerbar{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 18px;box-shadow:var(--shadow2);margin-bottom:20px;flex-wrap:wrap}
+.playerbar button{width:40px;height:40px;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:15px}
+.playerbar button.main{background:linear-gradient(135deg,var(--primary),#3b82f6);color:#fff;width:48px;border:none}
+.track{flex:1;min-width:200px;height:7px;border-radius:7px;background:#e3e9f3;position:relative}
+.track .fill{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,var(--primary),var(--primary2))}
+.track .knob{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--primary);transform:translate(-50%,-50%)}
+.tnow{font-variant-numeric:tabular-nums;color:var(--sub);min-width:92px;text-align:right;font-weight:600}
+
+/* canvas */
+canvas{display:block;width:100%;border-radius:12px}
+#topo{height:380px;background:linear-gradient(160deg,#f3f7ff,#eaf1fc);border:1px solid var(--line)}
+#chart{height:300px;background:#fbfdff;border:1px solid var(--line)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-top:14px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 仪表盘指标 */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.metric{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:16px}
+.metric .k{font-size:12px;color:var(--sub)}
+.metric .v{font-size:24px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums;color:var(--txt)}
+.metric .u{font-size:12px;color:var(--sub);font-weight:500;margin-left:2px}
+.delaybar{display:flex;height:30px;border-radius:9px;overflow:hidden;margin:10px 0 12px}
+.delaybar div{display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700}
+.dl{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);padding:6px 0;border-bottom:1px dashed var(--line)}
+.dl:last-child{border:none}
+.dl b{color:var(--txt);font-variant-numeric:tabular-nums}
+.dotlist{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dotlist span{font-size:12px;padding:6px 12px;border-radius:20px;background:var(--card2);border:1px solid var(--line);color:var(--sub)}
+.signal{display:flex;align-items:flex-end;gap:4px;height:30px;margin:8px 0}
+.signal i{width:8px;border-radius:3px}
+
+/* 诊断测速 */
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.gaugewrap{text-align:center}
+.gaugewrap canvas{height:180px;background:var(--card2);border:1px solid var(--line)}
+.gaugewrap .gk{font-size:13px;color:var(--sub);margin-top:8px;font-weight:600}
+.bigbtn{display:inline-flex;align-items:center;gap:10px;padding:14px 34px;border-radius:12px;background:linear-gradient(135deg,var(--primary),#3b82f6);color:#fff;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(37,99,235,.3)}
+.checkitem{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.checkitem:last-child{border:none}
+.lamp{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 4px rgba(0,0,0,.04)}
+.lamp.ok{background:var(--ok)} .lamp.warn{background:var(--warn)} .lamp.bad{background:var(--bad)}
+.checkitem .ct{flex:1}
+.checkitem .ct b{display:block}
+.checkitem .ct small{color:var(--sub);font-size:12px}
+.checkitem .cs{font-size:12px;font-weight:700}
+.cs.ok{color:var(--ok)} .cs.warn{color:var(--warn)} .cs.bad{color:var(--bad)}
+
+/* 百科：旅程 */
+.journey{display:grid;grid-template-columns:1fr;gap:18px}
+.jsteps{display:flex;gap:6px;flex-wrap:wrap}
+.jsteps .jdot{flex:1;min-width:90px;padding:10px 6px;border-radius:10px;background:var(--card2);border:1px solid var(--line);text-align:center;font-size:12px;color:var(--sub);font-weight:600}
+.jsteps .jdot.on{background:var(--primary);color:#fff;border-color:transparent}
+.jpanel{min-height:230px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+.jicon{font-size:54px;margin-bottom:14px}
+.jpanel h2{font-size:22px;margin-bottom:10px}
+.jpanel p{color:var(--sub);max-width:680px}
+.jval{margin-top:16px;font-weight:700;color:var(--primary);font-size:16px;font-variant-numeric:tabular-nums}
+.jnav{display:flex;gap:12px;justify-content:center}
+.jnav button{padding:10px 26px;border-radius:10px;border:1px solid var(--line);background:var(--card2);font-weight:600}
+.jnav button.primary{background:var(--primary);color:#fff;border:none}
+.wikicv{height:340px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.formula{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;font-size:14px;overflow:auto}
+.note{font-size:13px;color:var(--warn);margin-top:10px}
+code{background:var(--card2);padding:2px 7px;border-radius:6px;font-size:12px;color:var(--primary2)}
+@media(max-width:760px){.hwrap{gap:10px;padding:0 14px}.nav button{padding:0 10px;font-size:13px}.hpill{display:none}.wrap{padding:16px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="logo"><span class="dot"></span><span>专业网络仿真平台</span></div>
+    <nav class="nav">
+      <button class="on" data-view="sim">仿真台</button>
+      <button data-view="diag">诊断测速</button>
+      <button data-view="wiki">网络百科</button>
+      <button data-view="model">模型说明</button>
+    </nav>
+    <div class="hspacer"></div>
+    <span class="hpill" id="netPill">城域网 MAN</span>
+    <span class="hpill" id="modePill">外网</span>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ============ 视图一：仿真台 ============ -->
+<div class="view on" id="view-sim">
+  <div class="subnav" id="simSub">
+    <button class="on" data-sub="config"><span class="n">1</span>场景配置</button>
+    <button data-sub="topo"><span class="n">2</span>网络拓扑</button>
+    <button data-sub="dash"><span class="n">3</span>实时仪表</button>
+    <button data-sub="chart"><span class="n">4</span>流量曲线</button>
+  </div>
+
+  <!-- 全局播放条 -->
+  <div class="playerbar">
+    <button class="main" id="playBtn">▶</button>
+    <button id="stepBtn">⏭</button>
+    <button id="resetBtn">⟲</button>
+    <div class="track" id="track"><div class="fill" id="tFill"></div><div class="knob" id="tKnob"></div></div>
+    <span class="tnow" id="tNow">t = 0 s</span>
+  </div>
+
+  <!-- 子页1：场景配置 -->
+  <div class="subpage on" id="sub-config">
+    <div class="grid g2">
+      <div class="card">
+        <h3>网络类型与目标</h3>
+        <div class="seg" id="netSeg">
+          <button data-net="PAN">PAN</button>
+          <button data-net="LAN">LAN</button>
+          <button class="on" data-net="MAN">MAN</button>
+          <button data-net="WAN">WAN</button>
+          <button data-net="PUBLIC">公共网</button>
+        </div>
+        <div class="field"><div class="seg">
+          <button data-target="intra">内网（校内）</button>
+          <button class="on" data-target="inter">外网（公网）</button>
+        </div></div>
+      </div>
+      <div class="card">
+        <h3>发送模式</h3>
+        <div class="seg">
+          <button class="on" data-mode="sim">同时上传</button>
+          <button data-mode="batch">分批上传</button>
+        </div>
+        <div class="field"><label>每批设备数 <b id="pbV">3</b></label><input type="range" id="perBatch" min="1" max="12" value="3"></div>
+        <div class="field"><label>批次间隔（秒）<b id="sgV">3</b></label><input type="range" id="stagger" min="1" max="6" value="3"></div>
+      </div>
+      <div class="card">
+        <h3>业务与 QoS</h3>
+        <div class="seg" id="bizSeg">
+          <button class="on" data-biz="video">视频会议</button>
+          <button data-biz="voice">语音</button>
+          <button data-biz="game">网游</button>
+          <button data-biz="web">网页</button>
+          <button data-biz="download">下载</button>
+        </div>
+        <div class="switch"><span>QoS 优先级调度</span><span class="sw" id="qosSw"></span></div>
+        <div class="switch"><span>随机突发流量</span><span class="sw" id="burstSw"></span></div>
+      </div>
+      <div class="card">
+        <h3>负载参数</h3>
+        <div class="field"><label>同时使用设备数 <b id="nV">12</b></label><input type="range" id="devices" min="1" max="30" value="12"></div>
+        <div class="field"><label>单设备数据量（MB）<b id="fV">5</b></label><input type="range" id="fileMB" min="1" max="20" value="5"></div>
+        <div class="dotlist"><span id="totalTag">总数据 480 Mbit</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 子页2：拓扑 -->
+  <div class="subpage" id="sub-topo">
+    <div class="card">
+      <h3>端到端多跳路径（点击节点选中链路）</h3>
+      <canvas id="topo"></canvas>
+      <div class="legend">
+        <span><i style="background:#10b981"></i>畅通</span>
+        <span><i style="background:#f59e0b"></i>高负载</span>
+        <span><i style="background:#ef4444"></i>瓶颈</span>
+        <span><i style="background:#94a3b8"></i>未启用</span>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h3 id="selTitle">链路编辑</h3>
+      <div class="grid g3">
+        <div class="field" style="margin:0"><label>带宽（Mbit/s）<b id="lBwV"></b></label><input type="range" id="lBw" min="1" max="1000"></div>
+        <div class="field" style="margin:0"><label>距离（km）<b id="lDistV"></b></label><input type="range" id="lDist" min="0" max="1000" step="0.1"></div>
+        <div class="field" style="margin:0"><label>缓存上限（Mbit）<b id="lQV"></b></label><input type="range" id="lQlimit" min="10" max="1500" step="10"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 子页3：仪表 -->
+  <div class="subpage" id="sub-dash">
+    <div class="grid g2">
+      <div class="card">
+        <h3>瓶颈与无线信号</h3>
+        <div class="dl"><span>瓶颈链路</span><b id="bnName">—</b></div>
+        <div class="dl"><span>瓶颈带宽</span><b id="bnBw">—</b></div>
+        <div class="dl"><span>无线信号 RSSI</span><b id="rssi">—</b></div>
+        <div class="signal" id="sigBars"></div>
+        <div class="dotlist"><span id="mediaTag">介质</span><span id="bizTag">业务</span></div>
+      </div>
+      <div class="card">
+        <h3>端到端延迟分解</h3>
+        <div class="delaybar" id="delayBar"></div>
+        <div class="dl"><span>处理延迟</span><b id="dProc">—</b></div>
+        <div class="dl"><span>排队延迟</span><b id="dQueue">—</b></div>
+        <div class="dl"><span>传输延迟 L/R</span><b id="dTrans">—</b></div>
+        <div class="dl"><span>传播延迟 d/v</span><b id="dProp">—</b></div>
+        <div class="dl"><span><b>单向总延迟</b></span><b id="dTotal">—</b></div>
+        <div class="dl"><span>往返时间 RTT</span><b id="rtt">—</b></div>
+        <div class="dl"><span>带宽延迟积 BDP</span><b id="bdp">—</b></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h3>关键指标</h3>
+      <div class="metrics">
+        <div class="metric"><div class="k">最大积压</div><div class="v" id="mQ">—</div></div>
+        <div class="metric"><div class="k">最长等待</div><div class="v" id="mW">—</div></div>
+        <div class="metric"><div class="k">完成时刻</div><div class="v" id="mF">—</div></div>
+        <div class="metric"><div class="k">清空时刻</div><div class="v" id="mC">—</div></div>
+        <div class="metric"><div class="k">丢包率</div><div class="v" id="mLoss">—</div></div>
+        <div class="metric"><div class="k">平均吞吐</div><div class="v" id="mThr">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 子页4：曲线 -->
+  <div class="subpage" id="sub-chart">
+    <div class="card">
+      <h3>流量到达 / 发送 / 积压 / 丢弃</h3>
+      <canvas id="chart"></canvas>
+      <div class="legend">
+        <span><i style="background:#2563eb"></i>新到达</span>
+        <span><i style="background:#10b981"></i>实际发送</span>
+        <span><i style="background:#ef4444"></i>队列积压</span>
+        <span><i style="background:#f59e0b"></i>丢弃</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 视图二：诊断测速 ============ -->
+<div class="view" id="view-diag">
+  <div class="card">
+    <h3>网络测速（基于当前仿真参数）</h3>
+    <div class="gauges">
+      <div class="gaugewrap"><canvas id="gDl"></canvas><div class="gk">下载速率</div></div>
+      <div class="gaugewrap"><canvas id="gUp"></canvas><div class="gk">上传速率</div></div>
+      <div class="gaugewrap"><canvas id="gPing"></canvas><div class="gk">网络延迟 RTT</div></div>
+    </div>
+    <div style="text-align:center;margin-top:20px"><button class="bigbtn" id="speedBtn">🚀 开始测速</button></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h3>智能诊断</h3>
+    <div id="checkList"></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h3>诊断结论与优化建议</h3>
+    <div id="diagConclusion" style="color:var(--sub)"><p>点击「开始测速」后，这里会给出针对当前网络的问题定位与优化建议。</p></div>
+  </div>
+</div>
+
+<!-- ============ 视图三：网络百科 ============ -->
+<div class="view" id="view-wiki">
+  <div class="subnav" id="wikiSub">
+    <button class="on" data-wsub="journey"><span class="n">1</span>数据包的旅程</button>
+    <button data-wsub="range"><span class="n">2</span>网络覆盖范围</button>
+    <button data-wsub="nat"><span class="n">3</span>NAT 地址转换</button>
+    <button data-wsub="lab"><span class="n">4</span>延迟实验室</button>
+  </div>
+
+  <div class="wsubpage on" id="wsub-journey">
+    <div class="card">
+      <div class="jsteps" id="jSteps"></div>
+      <div class="jpanel">
+        <div class="jicon" id="jIcon">📦</div>
+        <h2 id="jTitle"></h2>
+        <p id="jDesc"></p>
+        <div class="jval" id="jVal"></div>
+      </div>
+      <div class="jnav">
+        <button id="jPrev">← 上一步</button>
+        <button class="primary" id="jAuto">自动播放</button>
+        <button id="jNext">下一步 →</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wsubpage" id="wsub-range" style="display:none">
+    <div class="card">
+      <h3>按覆盖范围理解网络（点击切换）</h3>
+      <canvas class="wikicv" id="rangeCv"></canvas>
+      <div class="seg" style="margin-top:16px" id="rangeSeg">
+        <button data-rng="PAN">PAN</button>
+        <button data-rng="LAN">LAN</button>
+        <button data-rng="MAN">MAN</button>
+        <button data-rng="WAN">WAN</button>
+      </div>
+      <p class="note" id="rangeNote"></p>
+    </div>
+  </div>
+
+  <div class="wsubpage" id="wsub-nat" style="display:none">
+    <div class="card">
+      <h3>NAT：多台设备共享一个公网 IP</h3>
+      <canvas class="wikicv" id="natCv"></canvas>
+      <div style="text-align:center;margin-top:16px"><button class="bigbtn" id="natBtn">📤 发送数据包</button></div>
+      <p class="note">注意数据包经过网关时，地址从私有地址（192.168.x）被改写成公网地址加端口号；外部因此无法主动连入内网设备。</p>
+    </div>
+  </div>
+
+  <div class="wsubpage" id="wsub-lab" style="display:none">
+    <div class="card">
+      <h3>延迟实验室：拖一拖，看延迟怎么变</h3>
+      <div class="grid g2">
+        <div class="field"><label>链路带宽（Mbit/s）<b id="lbBwV">40</b></label><input type="range" id="lbBw" min="1" max="1000" value="40"></div>
+        <div class="field"><label>链路距离（km）<b id="lbDistV">100</b></label><input type="range" id="lbDist" min="0" max="1000" value="100"></div>
+        <div class="field"><label>数据包大小（Mbit）<b id="lbSizeV">0.012</b></label><input type="range" id="lbSize" min="0.001" max="0.2" step="0.001" value="0.012"></div>
+        <div class="field"><label>当前队列（Mbit）<b id="lbQV2">60</b></label><input type="range" id="lbQ" min="0" max="400" value="60"></div>
+      </div>
+      <div class="metrics" style="margin-top:10px">
+        <div class="metric"><div class="k">处理延迟</div><div class="v" id="ldProc">—</div></div>
+        <div class="metric"><div class="k">排队延迟</div><div class="v" id="ldQueue">—</div></div>
+        <div class="metric"><div class="k">传输延迟</div><div class="v" id="ldTrans">—</div></div>
+        <div class="metric"><div class="k">传播延迟</div><div class="v" id="ldProp">—</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 视图四：模型说明 ============ -->
+<div class="view" id="view-model">
+  <div class="card" style="max-width:900px">
+    <h3>模型与公式</h3>
+    <p style="color:var(--sub)">平台采用按秒离散的多跳流体队列模型，数据逐跳存储转发，每段链路独立维护队列、容量与缓存。</p>
+    <div class="formula">链路容量：C = B × η（Mbit/s）　|　香农容量：C = B·log₂(1+SNR)</div>
+    <div class="formula">逐跳递推：accepted = min(Q + inflow, Qlimit)；send = min(accepted, C)；Q′ = accepted − send；drop = Q + inflow − accepted</div>
+    <div class="formula">延迟：t处理=Σproc；t传输=Σ L/R；t传播=Σ d/v；t排队=Σ Q/R；总延迟 = 四项之和</div>
+    <div class="formula">RTT ≈ 2×(处理+传输+传播)；BDP = 瓶颈带宽 × RTT；1 MB = 8 Mbit；光纤 v ≈ 2×10⁸ m/s</div>
+    <p class="note">假设与边界：流体模型忽略单包离散事件细节；QoS 用优先级系数近似；RSSI 用对数距离路径损耗估算。适合容量规划、瓶颈定位与方案对比，不替代真实抓包测量。</p>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ================= 1. 配置与状态 ================= */
+const HORIZON=30;
+const NODES=['终端','无线AP','校园交换机','网关/防火墙','运营商','互联网骨干','目标服务器'];
+const TPL={
+  PAN:{links:[
+    {bw:2,dist:0.005,v:3e8,proc:0.5,qlimit:100,media:'蓝牙'},
+    {bw:2,dist:0.01,v:2e8,proc:0.5,qlimit:100,media:'蓝牙'},
+    {bw:2,dist:0.01,v:2e8,proc:0.5,qlimit:100,media:'蓝牙'}],
+    nodes:['终端','耳机','穿戴设备','随身设备']},
+  LAN:{links:[
+    {bw:300,dist:0.03,v:3e8,proc:0.4,qlimit:800,media:'WiFi6'},
+    {bw:1000,dist:0.2,v:2e8,proc:0.2,qlimit:900,media:'以太网'},
+    {bw:1000,dist:0.5,v:2e8,proc:0.3,qlimit:1000,media:'光纤'},
+    {bw:100,dist:1,v:2e8,proc:0.8,qlimit:1000,media:'光纤'}],
+    nodes:['终端','AP','楼栋交换机','核心交换机','校内服务器']},
+  MAN:{links:[
+    {bw:100,dist:0.03,v:3e8,proc:0.5,qlimit:800,media:'WiFi'},
+    {bw:1000,dist:0.2,v:2e8,proc:0.2,qlimit:900,media:'以太网'},
+    {bw:1000,dist:2,v:2e8,proc:0.3,qlimit:1000,media:'光纤'},
+    {bw:40,dist:5,v:2e8,proc:1.0,qlimit:1000,media:'出口光纤'},
+    {bw:1000,dist:50,v:2e8,proc:0.5,qlimit:1200,media:'城域骨干'},
+    {bw:1000,dist:300,v:2e8,proc:0.5,qlimit:1200,media:'光纤'}],
+    nodes:NODES},
+  WAN:{links:[
+    {bw:100,dist:0.03,v:3e8,proc:0.5,qlimit:800,media:'WiFi'},
+    {bw:1000,dist:0.2,v:2e8,proc:0.2,qlimit:900,media:'以太网'},
+    {bw:1000,dist:2,v:2e8,proc:0.3,qlimit:1000,media:'光纤'},
+    {bw:40,dist:5,v:2e8,proc:1.0,qlimit:1000,media:'出口光纤'},
+    {bw:1000,dist:100,v:2e8,proc:0.5,qlimit:1200,media:'运营商'},
+    {bw:1000,dist:800,v:2e8,proc:0.5,qlimit:1200,media:'洲际骨干'}],
+    nodes:NODES},
+  PUBLIC:{links:[
+    {bw:50,dist:0.04,v:3e8,proc:0.6,qlimit:600,media:'公共WiFi'},
+    {bw:20,dist:0.3,v:2e8,proc:1.0,qlimit:800,media:'认证网关'},
+    {bw:20,dist:5,v:2e8,proc:1.2,qlimit:800,media:'出口光纤'},
+    {bw:500,dist:80,v:2e8,proc:0.6,qlimit:1000,media:'运营商'}],
+    nodes:['终端','公共AP','认证门户','出口网关','远程服务器']}
+};
+const BIZ={
+  video:{L:0.012,prio:4,qf:0.5,label:'恒定码率·低延迟'},
+  voice:{L:0.008,prio:5,qf:0.4,label:'小包·极低延迟'},
+  game:{L:0.004,prio:4,qf:0.5,label:'小包·低延迟'},
+  web:{L:0.012,prio:3,qf:0.7,label:'突发流量'},
+  download:{L:0.12,prio:1,qf:1.0,label:'满速·大吞吐'}
+};
+const P={net:'MAN',inter:true,mode:'sim',biz:'video',qos:false,burst:false,
+  devices:12,fileMB:5,perBatch:3,stagger:3};
+let LINKS=[],NODES_ACTIVE=[],selectedLink=0,curT=0,playing=false,SIM=null;
+const $=id=>document.getElementById(id);
+function rnd(s){const x=Math.sin(s*127.1+13.7)*43758.5453;return x-Math.floor(x);}
+function ease(t){return 1-Math.pow(1-t,3);}
+
+/* ================= 2. 仿真引擎 ================= */
+function applyNet(net){
+  const t=TPL[net];
+  LINKS=t.links.map(l=>({...l,q:0}));
+  NODES_ACTIVE=t.nodes.slice();P.net=net;
+  if(net==='PAN'||net==='LAN')P.inter=false;else P.inter=true;
+  selectedLink=Math.min(selectedLink,LINKS.length-1);
+}
+function activeLinks(){
+  if(P.inter)return LINKS.map((_,i)=>i);
+  const cut=Math.max(1,LINKS.length-(P.net==='MAN'||P.net==='WAN'?3:1));
+  return LINKS.map((_,i)=>i).slice(0,cut);
+}
+function simulate(){
+  const idx=activeLinks();
+  const total=P.devices*P.fileMB*8;
+  const A=new Array(HORIZON).fill(0);
+  if(P.mode==='sim'){A[0]=total;}
+  else{let rem=P.devices,k=0;
+    while(rem>0){const c=Math.min(P.perBatch,rem);A[k*P.stagger]+=c*P.fileMB*8;rem-=c;k++;}}
+  if(P.burst)A.forEach((v,t)=>{if(v>0)A[t]=v*(0.7+rnd(t+P.devices)*0.6);});
+  const n=LINKS.length;
+  const qHist=Array.from({length:n},()=>new Array(HORIZON+1).fill(0));
+  const sendHist=Array.from({length:n},()=>new Array(HORIZON).fill(0));
+  const dropHist=Array.from({length:n},()=>new Array(HORIZON).fill(0));
+  LINKS.forEach(l=>l.q=0);
+  const set=new Set(idx);
+  for(let t=0;t<HORIZON;t++){let inflow=A[t];
+    for(let i=0;i<n;i++){
+      if(!set.has(i)){LINKS[i].q=0;qHist[i][t+1]=0;sendHist[i][t]=0;dropHist[i][t]=0;inflow=0;continue;}
+      const L=LINKS[i],raw=L.q+inflow,accepted=Math.min(raw,L.qlimit),drop=raw-accepted,
+        send=Math.min(accepted,L.bw);
+      L.q=accepted-send;
+      qHist[i][t+1]=L.q;sendHist[i][t]=send;dropHist[i][t]=drop;inflow=send;
+    }}
+  const last=idx[idx.length-1];
+  let finishT=0,maxQ=0,maxW=0,totalDrop=0,totalSend=0,clearT=0;
+  for(let t=0;t<HORIZON;t++){
+    if(sendHist[last][t]>0)finishT=t+1;
+    totalDrop+=dropHist.reduce((s,a)=>s+a[t],0);
+    totalSend+=sendHist[last][t];
+  }
+  for(let t=1;t<=HORIZON;t++){
+    if(idx.every(i=>qHist[i][t]===0)&&A.slice(t).every(v=>v===0)){clearT=t;break;}
+  }
+  idx.forEach(i=>{for(let t=0;t<=HORIZON;t++){maxQ=Math.max(maxQ,qHist[i][t]);maxW=Math.max(maxW,qHist[i][t]/LINKS[i].bw);}});
+  SIM={A,qHist,sendHist,dropHist,total,finishT,clearT,maxQ,maxW,
+    lossRate:total?totalDrop/total*100:0,avgThr:finishT?totalSend/finishT:0};
+}
+function bottleneck(){const idx=activeLinks();let bi=idx[0];
+  idx.forEach(i=>{if(LINKS[i].bw<LINKS[bi].bw)bi=i;});return bi;}
+function metrics(){
+  const idx=activeLinks(),b=BIZ[P.biz],bn=bottleneck();
+  let proc=0,trans=0,prop=0,queue=0;
+  idx.forEach(i=>{const L=LINKS[i];
+    proc+=L.proc;trans+=b.L/L.bw;prop+=(L.dist*1000)/L.v;queue+=(SIM.qHist[i][curT]||0)/L.bw;});
+  if(P.qos)queue*=b.qf;
+  const procS=proc/1000,total=procS+queue+trans+prop,rtt=2*(procS+trans+prop),bdp=LINKS[bn].bw*rtt;
+  return{bn,procS,queue,trans,prop,total,rtt,bdp};
+}
+function rssi(){const d=Math.max(LINKS[0].dist*1000,1);return -40-25*Math.log10(d);}
+
+/* ================= 3. 拓扑 Canvas ================= */
+const topo=$('topo'),tctx=topo.getContext('2d');let TW=0,TH=0,nodePos=[];
+function sizeCanvas(cv){const dpr=window.devicePixelRatio||1,r=cv.getBoundingClientRect();
+  cv.width=r.width*dpr;cv.height=r.height*dpr;
+  cv.getContext('2d').setTransform(dpr,0,0,dpr,0,0);return{w:r.width,h:r.height};}
+function layout(){const n=NODES_ACTIVE.length,pad=70,y=TH*0.45;nodePos=[];
+  for(let i=0;i<n;i++)nodePos.push({x:pad+i*(TW-2*pad)/(n-1),y});}
+const packets=[];
+function ensurePackets(){const want=Math.min(P.devices,14);
+  while(packets.length<want)packets.push({p:rnd(packets.length+1)*activeLinks().length,sp:0.5+rnd(packets.length+9)*0.5});
+  while(packets.length>want)packets.pop();}
+function drawTopo(dt){
+  tctx.clearRect(0,0,TW,TH);
+  const idx=activeLinks(),bn=bottleneck();
+  for(let i=0;i<nodePos.length-1;i++){
+    const a=nodePos[i],c=nodePos[i+1],link=LINKS[i],active=idx.includes(i),
+      util=SIM?Math.min(1,SIM.sendHist[i][Math.min(curT,HORIZON-1)]/link.bw):0;
+    let col='#c3ccda';
+    if(active)col=i===bn?'#ef4444':util>0.7?'#f59e0b':util>0.05?'#10b981':'#b9c4d6';
+    tctx.strokeStyle=col;tctx.lineWidth=(i===bn&&active)?4:2.5;
+    tctx.setLineDash(i===selectedLink?[7,5]:[]);
+    tctx.beginPath();tctx.moveTo(a.x,a.y);tctx.lineTo(c.x,c.y);tctx.stroke();tctx.setLineDash([]);
+    tctx.fillStyle=active?'#6b7a90':'#aab3c2';tctx.font='11px sans-serif';tctx.textAlign='center';
+    tctx.fillText(link.bw+' Mbit/s',(a.x+c.x)/2,a.y-10);
+    tctx.fillText(link.dist+' km',(a.x+c.x)/2,a.y+20);
+  }
+  ensurePackets();const segCount=idx.length;
+  packets.forEach((pk,k)=>{
+    const seg=Math.min(Math.floor(pk.p),segCount-1);
+    pk.p+=dt*0.6*pk.sp*(40/Math.max(LINKS[idx[seg]].bw,1)+0.25);
+    if(pk.p>=segCount)pk.p=0;
+    const s=Math.min(Math.floor(pk.p),segCount-1),frac=pk.p-s,
+      ai=idx[s],a=nodePos[ai],c=nodePos[Math.min(ai+1,nodePos.length-1)];
+    tctx.fillStyle=BIZ[P.biz].prio>=4?'#2563eb':'#8b5cf6';
+    tctx.beginPath();tctx.arc(a.x+(c.x-a.x)*frac,a.y-32-(k%3)*5,5,0,7);tctx.fill();
+  });
+  nodePos.forEach((p,i)=>{
+    tctx.fillStyle=i===0?'#2563eb':i===nodePos.length-1?'#10b981':'#fff';
+    tctx.strokeStyle=i===0?'#2563eb':i===nodePos.length-1?'#10b981':'#94a3b8';tctx.lineWidth=2;
+    tctx.beginPath();tctx.arc(p.x,p.y,18,0,7);tctx.fill();tctx.stroke();
+    tctx.fillStyle=i===0||i===nodePos.length-1?'#fff':'#475569';
+    tctx.font='bold 12px sans-serif';tctx.textAlign='center';tctx.fillText(String(i),p.x,p.y+4);
+    tctx.fillStyle='#6b7a90';tctx.font='12px sans-serif';tctx.fillText(NODES_ACTIVE[i],p.x,p.y+40);
+  });
+}
+let lastTs=0;
+function frame(ts){const dt=Math.min((ts-lastTs)/1000,.05);lastTs=ts;
+  const r=sizeCanvas(topo);TW=r.w;TH=r.h;layout();
+  if(SIM)drawTopo(dt);
+  requestAnimationFrame(frame);}
+
+/* ================= 4. 图表 Canvas ================= */
+const chart=$('chart'),cctx=chart.getContext('2d');
+function drawChart(){
+  const r=sizeCanvas(chart),w=r.w,h=r.h;cctx.clearRect(0,0,w,h);
+  const idx=activeLinks(),last=idx[idx.length-1],bn=bottleneck(),
+    arr=SIM.A,send=SIM.sendHist[last],q=SIM.qHist[bn];
+  const drop=new Array(HORIZON).fill(0);
+  for(let t=0;t<HORIZON;t++)idx.forEach(i=>drop[t]+=SIM.dropHist[i][t]);
+  let maxV=1;
+  for(let t=0;t<HORIZON;t++)maxV=Math.max(maxV,arr[t],send[t],q[t],drop[t]);
+  const px=52,py=20,pw=w-px-16,ph=h-py-30,X=t=>px+pw*t/HORIZON,Y=v=>py+ph-ph*v/maxV;
+  cctx.strokeStyle='#e8edf5';cctx.fillStyle='#8a97a8';cctx.font='10px sans-serif';cctx.textAlign='right';
+  for(let g=0;g<=4;g++){const y=py+ph-g*ph/4;cctx.beginPath();cctx.moveTo(px,y);cctx.lineTo(px+pw,y);cctx.stroke();
+    cctx.fillText(Math.round(maxV*g/4),px-6,y+3);}
+  function line(data,color){cctx.strokeStyle=color;cctx.lineWidth=2;cctx.beginPath();
+    for(let t=0;t<HORIZON;t++){const x=X(t+.5),y=Y(data[t]??0);t?cctx.lineTo(x,y):cctx.moveTo(x,y);}cctx.stroke();}
+  line(arr,'#2563eb');line(send,'#10b981');line(drop,'#f59e0b');
+  cctx.strokeStyle='#ef4444';cctx.lineWidth=2;cctx.beginPath();
+  for(let t=0;t<=HORIZON;t++){const x=px+pw*t/HORIZON,y=Y(q[t]);t?cctx.lineTo(x,y):cctx.moveTo(x,y);}cctx.stroke();
+  cctx.strokeStyle='#475569';cctx.setLineDash([4,4]);
+  cctx.beginPath();cctx.moveTo(px+pw*curT/HORIZON,py);cctx.lineTo(px+pw*curT/HORIZON,py+ph);cctx.stroke();cctx.setLineDash([]);
+  cctx.fillStyle='#8a97a8';cctx.textAlign='center';
+  for(let t=0;t<=HORIZON;t+=5)cctx.fillText(t+'s',px+pw*t/HORIZON,h-9);
+}
+
+/* ================= 5. 渲染 ================= */
+function fmt(x,n=2){return x.toFixed(n);}
+function render(){
+  const m=metrics();
+  $('netPill').textContent={PAN:'个域网 PAN',LAN:'局域网 LAN',MAN:'城域网 MAN',WAN:'广域网 WAN',PUBLIC:'公共网'}[P.net];
+  $('modePill').textContent=P.inter?'外网':'内网';
+  $('bnName').textContent='第 '+(m.bn+1)+' 段 · '+LINKS[m.bn].media;
+  $('bnBw').textContent=LINKS[m.bn].bw+' Mbit/s';
+  const rs=rssi();$('rssi').textContent=fmt(rs,1)+' dBm';
+  const bars=$('sigBars');bars.innerHTML='';
+  const level=Math.max(1,Math.min(5,Math.round((rs+95)/12)));
+  for(let i=1;i<=5;i++){const b=document.createElement('i');
+    b.style.height=(7+i*5)+'px';b.style.background=i<=level?'#10b981':'#dde3ec';bars.appendChild(b);}
+  $('mediaTag').textContent='介质：'+LINKS[0].media;$('bizTag').textContent=BIZ[P.biz].label;
+  const parts=[['处理',m.procS,'#f59e0b'],['排队',m.queue,'#ef4444'],['传输',m.trans,'#2563eb'],['传播',m.prop,'#10b981']];
+  const db=$('delayBar');db.innerHTML='';
+  parts.forEach(([nm,v,col])=>{const d=document.createElement('div');
+    d.style.width=(m.total?Math.max(v/m.total*100,4):0)+'%';d.style.background=col;d.textContent=nm;db.appendChild(d);});
+  $('dProc').textContent=fmt(m.procS*1000)+' ms';$('dQueue').textContent=fmt(m.queue*1000)+' ms';
+  $('dTrans').textContent=fmt(m.trans*1000)+' ms';$('dProp').textContent=fmt(m.prop*1000)+' ms';
+  $('dTotal').textContent=fmt(m.total*1000)+' ms';$('rtt').textContent=fmt(m.rtt*1000)+' ms';
+  $('bdp').textContent=fmt(m.bdp,1)+' Mbit';
+  $('mQ').innerHTML=fmt(SIM.maxQ,1)+'<span class="u"> Mbit</span>';
+  $('mW').innerHTML=fmt(SIM.maxW,2)+'<span class="u"> s</span>';
+  $('mF').innerHTML=SIM.finishT+'<span class="u"> s</span>';
+  $('mC').innerHTML=SIM.clearT+'<span class="u"> s</span>';
+  $('mLoss').innerHTML=fmt(SIM.lossRate,2)+'<span class="u"> %</span>';
+  $('mThr').innerHTML=fmt(SIM.avgThr,1)+'<span class="u"> Mbit/s</span>';
+  const sl=LINKS[selectedLink];
+  $('selTitle').textContent='链路编辑 · 第 '+(selectedLink+1)+' 段（'+sl.media+'）';
+  $('lBw').value=sl.bw;$('lBwV').textContent=sl.bw;
+  $('lDist').value=sl.dist;$('lDistV').textContent=sl.dist;
+  $('lQlimit').value=sl.qlimit;$('lQV').textContent=sl.qlimit;
+  $('totalTag').textContent='总数据 '+P.devices*P.fileMB*8+' Mbit';
+  $('tNow').textContent='t = '+curT+' s';
+  $('tFill').style.width=(curT/HORIZON*100)+'%';$('tKnob').style.left=(curT/HORIZON*100)+'%';
+  drawChart();
+}
+function refresh(){simulate();if(curT>HORIZON)curT=HORIZON;render();}
+
+/* ================= 6. 一级/二级导航 ================= */
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  ['sim','diag','wiki','model'].forEach(v=>$('view-'+v).classList.toggle('on',v===b.dataset.view));
+  if(b.dataset.view==='diag')buildChecks();
+  setTimeout(()=>{render();drawGaugesStatic();drawRange();drawNat(0);},30);
+});
+document.querySelectorAll('#simSub button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#simSub button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  ['config','topo','dash','chart'].forEach(s=>$('sub-'+s).classList.toggle('on',s===b.dataset.sub));
+  setTimeout(render,30);
+});
+document.querySelectorAll('#wikiSub button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#wikiSub button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  ['journey','range','nat','lab'].forEach(s=>{const el=$('wsub-'+s);el.style.display=s===b.dataset.wsub?'block':'none';});
+  setTimeout(()=>{drawRange();drawNat(natPhase);},30);
+});
+
+/* ================= 7. 配置控件 ================= */
+document.querySelectorAll('#netSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#netSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  applyNet(b.dataset.net);syncTarget();refresh();
+});
+document.querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-target]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  P.inter=b.dataset.target==='inter';refresh();
+});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('[data-mode]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  P.mode=b.dataset.mode==='sim'?'sim':'batch';refresh();
+});
+document.querySelectorAll('#bizSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#bizSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  P.biz=b.dataset.biz;refresh();
+});
+$('qosSw').onclick=e=>{P.qos=!P.qos;e.target.classList.toggle('on',P.qos);render();};
+$('burstSw').onclick=e=>{P.burst=!P.burst;e.target.classList.toggle('on',P.burst);refresh();};
+function bindRange(id,key,vid){$(id).oninput=e=>{P[key]=+e.target.value;$(vid).textContent=P[key];refresh();};}
+bindRange('devices','devices','nV');bindRange('fileMB','fileMB','fV');
+bindRange('perBatch','perBatch','pbV');bindRange('stagger','stagger','sgV');
+$('lBw').oninput=e=>{LINKS[selectedLink].bw=+e.target.value;refresh();};
+$('lDist').oninput=e=>{LINKS[selectedLink].dist=+e.target.value;refresh();};
+$('lQlimit').oninput=e=>{LINKS[selectedLink].qlimit=+e.target.value;refresh();};
+function syncTarget(){document.querySelectorAll('[data-target]').forEach(x=>
+  x.classList.toggle('on',(x.dataset.target==='inter')===P.inter));}
+$('playBtn').onclick=()=>{playing=!playing;$('playBtn').textContent=playing?'❚❚':'▶';if(playing)playLoop();};
+$('stepBtn').onclick=()=>{curT=Math.min(curT+1,HORIZON);render();};
+$('resetBtn').onclick=()=>{curT=0;playing=false;$('playBtn').textContent='▶';render();};
+function playLoop(){if(!playing)return;curT++;
+  if(curT>=HORIZON){curT=HORIZON;playing=false;$('playBtn').textContent='▶';}
+  render();if(playing)setTimeout(playLoop,650);}
+topo.onclick=e=>{const r=topo.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  let hit=-1,best=1e9;
+  nodePos.forEach((p,i)=>{const d=Math.hypot(p.x-x,p.y-y);if(d<best){best=d;hit=i;}});
+  if(best<26){selectedLink=hit<nodePos.length-1?hit:hit-1;render();}};
+$('track').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();
+  curT=Math.round(Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*HORIZON);render();};
+
+/* ================= 8. 诊断测速：仪表盘 ================= */
+function drawGauge(cv,frac,label,unit,color){
+  const ctx=cv.getContext('2d'),r=sizeCanvas(cv),w=r.w,h=r.h;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2,cy=h*0.78,rad=Math.min(w,h)*0.62;
+  ctx.lineWidth=14;ctx.lineCap='round';
+  ctx.strokeStyle='#e6ebf3';
+  ctx.beginPath();ctx.arc(cx,cy,rad,Math.PI,2*Math.PI);ctx.stroke();
+  ctx.strokeStyle=color;
+  ctx.beginPath();ctx.arc(cx,cy,rad,Math.PI,Math.PI+Math.PI*frac);ctx.stroke();
+  ctx.fillStyle='#1e2a3a';ctx.font='bold 26px sans-serif';ctx.textAlign='center';
+  ctx.fillText(label,cx,cy-12);
+  ctx.fillStyle='#8a97a8';ctx.font='12px sans-serif';ctx.fillText(unit,cx,cy+14);
+}
+const gaugeTargets={gDl:0,gUp:0,gPing:0};
+function drawGaugesStatic(){
+  drawGauge($('gDl'),0,'0','Mbit/s','#2563eb');
+  drawGauge($('gUp'),0,'0','Mbit/s','#10b981');
+  drawGauge($('gPing'),0,'0','ms','#f59e0b');
+}
+function runSpeed(){
+  const m=metrics();
+  const dlTarget=LINKS[m.bn].bw, upTarget=LINKS[m.bn].bw*0.8, pingTarget=m.rtt*1000;
+  const maxDl=Math.max(100,dlTarget*1.2),maxUp=Math.max(100,upTarget*1.2),maxPing=Math.max(100,pingTarget*1.4);
+  const t0=performance.now(),dur=1800;
+  function anim(now){const p=Math.min(1,(now-t0)/dur),e=ease(p);
+    const dl=dlTarget*e,up=upTarget*e,ping=pingTarget*e;
+    drawGauge($('gDl'),dl/maxDl,dl.toFixed(1),'Mbit/s','#2563eb');
+    drawGauge($('gUp'),up/maxUp,up.toFixed(1),'Mbit/s','#10b981');
+    drawGauge($('gPing'),ping/maxPing,ping.toFixed(0),'ms','#f59e0b');
+    if(p<1)requestAnimationFrame(anim);else buildChecks(true);
+  }
+  requestAnimationFrame(anim);
+}
+$('speedBtn').onclick=runSpeed;
+
+/* ================= 9. 诊断清单与结论 ================= */
+function buildChecks(done){
+  const m=metrics(),rs=rssi();
+  const items=[
+    {k:'出口带宽充足',st:SIM.finishT<=10?'ok':'bad',
+      info:'完成时刻 '+SIM.finishT+'s，瓶颈 '+LINKS[m.bn].bw+' Mbit/s',
+      txt:SIM.finishT<=10?'正常':'带宽不足，建议扩容'},
+    {k:'队列拥塞',st:SIM.maxW<=3?'ok':SIM.maxW<=7?'warn':'bad',
+      info:'最长等待 '+fmt(SIM.maxW,2)+'s',txt:SIM.maxW<=3?'排队可控':'高峰排队明显，可分批或扩容'},
+    {k:'丢包情况',st:SIM.lossRate<1?'ok':SIM.lossRate<5?'warn':'bad',
+      info:'丢包率 '+fmt(SIM.lossRate,2)+'%',txt:SIM.lossRate<1?'无丢包':'缓存溢出，需增大缓存或降负载'},
+    {k:'无线信号',st:rs>-70?'ok':rs>-85?'warn':'bad',
+      info:'RSSI '+fmt(rs,1)+' dBm',txt:rs>-70?'信号良好':'靠近 AP 或减少遮挡'},
+    {k:'QoS 保障',st:P.qos?'ok':'warn',info:P.qos?'已启用':'未启用',
+      txt:P.qos?'实时业务优先':'建议开启以保障视频会议'},
+    {k:'网络安全',st:P.net!=='PUBLIC'?'ok':'warn',
+      info:P.net==='PUBLIC'?'公共网络':'受控网络',txt:P.net!=='PUBLIC'?'环境可信':'公共网慎用敏感操作'}
+  ];
+  $('checkList').innerHTML=items.map(it=>`
+    <div class="checkitem"><span class="lamp ${it.st}"></span>
+      <span class="ct"><b>${it.k}</b><small>${it.info}</small></span>
+      <span class="cs ${it.st}">${it.txt}</span></div>`).join('');
+  const bad=items.filter(i=>i.st==='bad'),warn=items.filter(i=>i.st==='warn');
+  let html='';
+  if(!bad.length&&!warn.length)html='<p>✅ 当前网络各项指标健康，可流畅承载业务。</p>';
+  else{
+    if(bad.length)html+='<p><b style="color:var(--bad)">⚠ 发现 '+bad.length+' 项关键问题：</b></p>'+
+      bad.map(b=>'<p>· <b>'+b.k+'</b>：'+b.txt+'（'+b.info+'）</p>').join('');
+    if(warn.length)html+='<p style="margin-top:8px"><b style="color:var(--warn)">💡 优化建议：</b></p>'+
+      warn.map(b=>'<p>· <b>'+b.k+'</b>：'+b.txt+'</p>').join('');
+  }
+  html+='<p style="margin-top:10px">核心规律：分批可削峰、降低排队等待，但无法缩短总完成时间；要真正提速只能扩容。</p>';
+  $('diagConclusion').innerHTML=html;
+}
+
+/* ================= 10. 百科：数据包旅程 ================= */
+const JOURNEY=[
+  {i:'📦',t:'数据诞生',d:'应用把要发送的数据切成一个个数据包，每个包由"包头（地址、序号）"和"数据"组成，就像给每箱货贴上收件地址。',
+    v:()=>'当前业务单包约 '+fmt(BIZ[P.biz].L*1000,1)+' kbit（约 1500 字节）'},
+  {i:'🔍',t:'处理延迟',d:'数据包到达路由器，设备先做差错检查、再查路由表决定往哪转发，相当于路口看一眼该走哪条路。',
+    v:()=>'累计处理 '+fmt(metrics().procS*1000)+' ms'},
+  {i:'🚦',t:'排队延迟',d:'如果同时到达的包超过链路发送能力，它们要在队列里排队，就像高峰期堵车。这是网速"卡"的主要来源。',
+    v:()=>'当前排队 '+fmt(metrics().queue*1000)+' ms'},
+  {i:'📤',t:'传输延迟 L/R',d:'把数据包的比特一个个"搬"上链路所需时间，等于包长除以带宽，与数据量有关。',
+    v:()=>'累计传输 '+fmt(metrics().trans*1000)+' ms'},
+  {i:'⚡',t:'传播延迟 d/v',d:'比特变成电磁信号后沿介质传播的时间，等于距离除以信号速度。哪怕只发 1 个比特，距离在那里就要等。',
+    v:()=>'累计传播 '+fmt(metrics().prop*1000)+' ms'},
+  {i:'🔁',t:'多跳转发',d:'数据包通常要经过 AP、交换机、网关、运营商等多跳，每跳都重复处理、排队、传输、传播，最终到达服务器。',
+    v:()=>'共 '+activeLinks().length+' 段链路'},
+  {i:'📡',t:'往返 RTT',d:'服务器收到后还要回传确认，去程加回程就是往返时间 RTT，它决定了网页打开、游戏响应的跟手感。',
+    v:()=>'RTT '+fmt(metrics().rtt*1000)+' ms'}
+];
+let jStep=0;
+function buildJourney(){
+  $('jSteps').innerHTML=JOURNEY.map((j,k)=>'<div class="jdot '+(k===jStep?'on':'')+'">'+(k+1)+'. '+j.t+'</div>').join('');
+  const j=JOURNEY[jStep];
+  $('jIcon').textContent=j.i;$('jTitle').textContent=j.t;$('jDesc').textContent=j.d;$('jVal').textContent=j.v();
+}
+$('jNext').onclick=()=>{jStep=(jStep+1)%JOURNEY.length;buildJourney();};
+$('jPrev').onclick=()=>{jStep=(jStep-1+JOURNEY.length)%JOURNEY.length;buildJourney();};
+let jTimer=null;
+$('jAuto').onclick=e=>{
+  if(jTimer){clearInterval(jTimer);jTimer=null;e.target.textContent='自动播放';}
+  else{e.target.textContent='暂停';jTimer=setInterval(()=>{jStep=(jStep+1)%JOURNEY.length;buildJourney();},1800);}
+};
+
+/* ================= 11. 百科：覆盖范围 ================= */
+const RANGE={
+  PAN:{r:0.02,note:'PAN 个域网：覆盖 0–10 米，蓝牙/近场，设备直连、速率低、功耗小'},
+  LAN:{r:0.12,note:'LAN 局域网：覆盖一个房间到一栋楼，以太网/WiFi，高带宽、低延迟、自己管理'},
+  MAN:{r:0.45,note:'MAN 城域网：覆盖一座城市，运营商光纤汇聚，连接多个机构与园区'},
+  WAN:{r:0.95,note:'WAN 广域网：跨地域甚至全球，互联网骨干，多跳、传播延迟高'}
+};
+let curRng='MAN';
+function drawRange(){
+  const cv=$('rangeCv'),ctx=cv.getContext('2d'),r=sizeCanvas(cv),w=r.w,h=r.h;
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2,cy=h/2,maxR=Math.min(w,h)*0.46;
+  const colors=['#bfdbfe','#93c5fd','#60a5fa','#3b82f6'];
+  const keys=Object.keys(RANGE),ci=keys.indexOf(curRng);
+  for(let k=ci;k>=0;k--){ctx.beginPath();ctx.arc(cx,cy,maxR*RANGE[keys[k]].r,0,7);
+    ctx.fillStyle=colors[k%colors.length];ctx.fill();}
+  ctx.fillStyle='#1e2a3a';ctx.beginPath();ctx.arc(cx,cy,7,0,7);ctx.fill();
+  ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.fillStyle='#1e2a3a';
+  ctx.fillText(curRng,cx,cy-14);
+  ctx.font='12px sans-serif';ctx.fillStyle='#6b7a90';
+  ctx.fillText('中心设备 · 圈层表示覆盖范围',cx,h-14);
+  $('rangeNote').textContent=RANGE[curRng].note;
+}
+document.querySelectorAll('#rangeSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#rangeSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  curRng=b.dataset.rng;drawRange();
+});
+
+/* ================= 12. 百科：NAT ================= */
+let natPhase=0;
+function drawNat(phase){
+  const cv=$('natCv'),ctx=cv.getContext('2d'),r=sizeCanvas(cv),w=r.w,h=r.h;
+  ctx.clearRect(0,0,w,h);
+  // 内网设备
+  const devs=[{y:h*.25},{y:h*.5},{y:h*.75}];
+  ctx.font='12px sans-serif';ctx.textAlign='center';
+  devs.forEach((d,i)=>{ctx.fillStyle='#dbeafe';ctx.strokeStyle='#3b82f6';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.roundRect(40,d.y-22,110,44,10);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#1e2a3a';ctx.fillText('192.168.1.'+(10+i),95,d.y+4);});
+  // 网关
+  ctx.fillStyle='#fef3c7';ctx.strokeStyle='#f59e0b';
+  ctx.beginPath();ctx.roundRect(w*.46,h*.36,120,h*.28,12);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#1e2a3a';ctx.fillText('NAT 网关',w*.46+60,h*.5);
+  ctx.fillStyle='#6b7a90';ctx.font='11px sans-serif';ctx.fillText('公网 1.2.3.4',w*.46+60,h*.5+18);
+  // 公网服务器
+  ctx.fillStyle='#d1fae5';ctx.strokeStyle='#10b981';
+  ctx.beginPath();ctx.roundRect(w-150,h*.4,110,h*.2,12);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#1e2a3a';ctx.font='12px sans-serif';ctx.fillText('公网服务器',w-95,h*.5+4);
+  // 连线
+  ctx.strokeStyle='#c3ccda';ctx.setLineDash([5,5]);ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(150,h*.5);ctx.lineTo(w*.46,h*.5);ctx.moveTo(w*.46+120,h*.5);ctx.lineTo(w-150,h*.5);ctx.stroke();ctx.setLineDash([]);
+  // 数据包动画
+  if(phase>0){
+    let x,y,label;
+    if(phase<1){const p=ease(phase);x=150+(w*.46-150)*p;y=h*.5;label='192.168.1.10';}
+    else if(phase<2){x=w*.46+60;y=h*.5;label='转换中…';}
+    else{const p=ease(phase-2);x=w*.46+120+(w-150-(w*.46+120))*p;y=h*.5;label='1.2.3.4:5001';}
+    ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.fill();
+    ctx.fillStyle='#1e2a3a';ctx.font='bold 11px sans-serif';ctx.fillText(label,x,y-16);
+  }
+}
+$('natBtn').onclick=()=>{natPhase=0;
+  function step(){natPhase+=0.06;
+    if(natPhase>=3){natPhase=3;drawNat(3);return;}
+    drawNat(natPhase);requestAnimationFrame(step);}
+  step();
+};
+
+/* ================= 13. 百科：延迟实验室 ================= */
+const lb={bw:40,dist:100,size:.012,q:60};
+function updateLab(){
+  $('lbBwV').textContent=lb.bw;$('lbDistV').textContent=lb.dist;
+  $('lbSizeV').textContent=lb.size.toFixed(3);$('lbQV2').textContent=lb.q;
+  const proc=1,queue=lb.q/lb.bw*1000,trans=lb.size/lb.bw*1000,prop=(lb.dist*1000)/2e8*1000;
+  $('ldProc').innerHTML=proc.toFixed(1)+'<span class="u"> ms</span>';
+  $('ldQueue').innerHTML=queue.toFixed(2)+'<span class="u"> ms</span>';
+  $('ldTrans').innerHTML=trans.toFixed(2)+'<span class="u"> ms</span>';
+  $('ldProp').innerHTML=prop.toFixed(2)+'<span class="u"> ms</span>';
+}
+[['lbBw','bw'],['lbDist','dist'],['lbSize','size'],['lbQ','q']].forEach(([id,k])=>{
+  $(id).oninput=e=>{lb[k]=+e.target.value;updateLab();};
+});
+
+/* ================= 14. 启动 ================= */
+applyNet('MAN');refresh();buildJourney();updateLab();drawGaugesStatic();
+requestAnimationFrame(frame);
+window.addEventListener('resize',()=>{setTimeout(()=>{render();drawRange();drawNat(natPhase);},60);});
+</script>
+</body>
+</html>

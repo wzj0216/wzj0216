@@ -1,0 +1,32 @@
+{
+  "id": "prism_text_to_image_1",
+  "pluginKey": "@official-plugins/ai-text-to-image",
+  "pluginVersion": "1.0.21",
+  "name": "PRISM 文生图",
+  "description": "根据文本提示词与比例生成图片。",
+  "icon": "https://lf3-static.bytednsdoc.com/obj/eden-cn/fzgeh7nuhfboznulog/text_to_image.svg",
+  "paramsSchema": {
+    "type": "object",
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "description": "文生图提示词，用于描述需要生成的图片内容"
+      },
+      "ratio": {
+        "type": "string",
+        "description": "图片比例，支持的值：1:1、4:3、3:4、16:9、9:16、3:2、2:3"
+      }
+    },
+    "required": [
+      "prompt"
+    ]
+  },
+  "formValue": {
+    "prompt": "{{input.prompt}}",
+    "ratio": "{{input.ratio}}",
+    "watermark": false
+  },
+  "createdAt": 1797257033865,
+  "updatedAt": 1797257033865,
+  "createdBy": 0
+}

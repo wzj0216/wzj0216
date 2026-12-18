@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>经典扫雷 · Minesweeper</title>
+<style>
+  /* ============ 全局基础 ============ */
+  :root {
+    --cell: 34px;
+    --panel: #c3c7cc;
+    --panel-dark: #8a8f96;
+    --panel-light: #f4f6f8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body { min-height: 100%; }
+
+  body {
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    color: #1f2937;
+    background: #ffffff;
+    line-height: 1.6;
+    padding-bottom: 48px;
+  }
+
+  /* ============ 站点头部 ============ */
+  .site-header {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 48px 20px 24px;
+    text-align: center;
+  }
+
+  .site-header h1 {
+    font-size: clamp(30px, 6vw, 46px);
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #111827;
+  }
+
+  .site-header h1 .en {
+    font-size: .45em;
+    font-weight: 600;
+    letter-spacing: 4px;
+    margin-left: 10px;
+    color: #9ca3af;
+  }
+
+  .site-header p {
+    margin-top: 12px;
+    color: #6b7280;
+    font-size: 15px;
+  }
+
+  /* ============ 主体布局 ============ */
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* ============ 游戏卡片 ============ */
+  .game-card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 10px 30px rgba(17, 24, 39, .08);
+  }
+
+  /* ---- 模式切换（经典 / 计时） ---- */
+  .mode-bar {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+
+  .mode-btn {
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #374151;
+    padding: 8px 22px;
+    border-radius: 999px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .18s ease;
+  }
+
+  .mode-btn:hover { border-color: #3b82f6; color: #2563eb; }
+
+  .mode-btn.active {
+    background: linear-gradient(90deg, #3b82f6, #2563eb);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, .35);
+  }
+
+  /* ---- 难度切换 ---- */
+  .difficulty-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 18px;
+  }
+
+  .diff-btn {
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #374151;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .18s ease;
+  }
+
+  .diff-btn:hover { border-color: #3b82f6; color: #2563eb; }
+
+  .diff-btn.active {
+    background: linear-gradient(90deg, #3b82f6, #2563eb);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, .35);
+  }
+
+  .custom-form {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    align-items: end;
+    margin-top: 4px;
+    padding: 14px;
+    border-radius: 12px;
+    background: #f9fafb;
+    border: 1px dashed #d1d5db;
+  }
+
+  .custom-form[hidden] { display: none; }
+
+  .custom-form label {
+    font-size: 13px;
+    color: #6b7280;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .custom-form input {
+    width: 84px;
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    color: #1f2937;
+    padding: 7px 10px;
+    font-size: 14px;
+    outline: none;
+  }
+
+  .custom-form input:focus { border-color: #3b82f6; }
+
+  .custom-start {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(90deg, #10b981, #059669);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+  }
+
+  /* ---- 复古游戏面板 ---- */
+  .retro-panel {
+    background: var(--panel);
+    border: 3px solid;
+    border-color: var(--panel-light) var(--panel-dark) var(--panel-dark) var(--panel-light);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  /* ---- HUD：雷数 / 重置 / 计时 ---- */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--panel);
+    border: 3px solid;
+    border-color: var(--panel-dark) var(--panel-light) var(--panel-light) var(--panel-dark);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+
+  .counter {
+    min-width: 78px;
+    text-align: center;
+    background: #151515;
+    color: #ff3b30;
+    font-family: Consolas, "Courier New", monospace;
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: 3px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, .9);
+    text-shadow: 0 0 6px rgba(255, 59, 48, .8);
+  }
+
+  /* 经典模式下计时器保留占位但隐藏，避免布局跳动 */
+  .counter.placeholder { visibility: hidden; }
+
+  #reset-btn {
+    padding: 10px 28px;
+    font-family: inherit;
+    font-size: 15px;
+    border: 1px solid #6b7280;
+    background: #f9fafb;
+    color: #1f2937;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .1s ease;
+  }
+
+  #reset-btn:hover { background: #f3f4f6; }
+  #reset-btn:active { background: #e5e7eb; }
+
+  /* ---- 棋盘 ---- */
+  .board-wrap {
+    overflow: auto;
+    max-width: 100%;
+    text-align: center;
+    border: 3px solid;
+    border-color: var(--panel-dark) var(--panel-light) var(--panel-light) var(--panel-dark);
+    border-radius: 8px;
+    background: #9aa0a8;
+    padding: 6px;
+  }
+
+  .board {
+    display: inline-grid;
+    grid-template-columns: repeat(var(--cols, 9), var(--cell));
+    grid-auto-rows: var(--cell);
+    gap: 0;
+    margin: 0 auto;
+    touch-action: manipulation;
+  }
+
+  .cell {
+    width: var(--cell);
+    height: var(--cell);
+    padding: 0;
+    border: 2px solid;
+    border-color: var(--panel-light) var(--panel-dark) var(--panel-dark) var(--panel-light);
+    background: var(--panel);
+    font-size: calc(var(--cell) * .52);
+    font-weight: 800;
+    font-family: Consolas, "Segoe UI", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cell.open {
+    border: 1px solid var(--panel-dark);
+    background: #d6d9dd;
+    cursor: default;
+  }
+
+  .cell.exploded { background: #ff3b30; }
+
+  .cell.wrong { background: #d6d9dd; position: relative; }
+  .cell.wrong::after {
+    content: "✕";
+    position: absolute;
+    color: #dc2626;
+    font-size: calc(var(--cell) * .6);
+    font-weight: 900;
+  }
+
+  /* 经典数字配色 */
+  .n1 { color: #1d4ed8; }
+  .n2 { color: #15803d; }
+  .n3 { color: #dc2626; }
+  .n4 { color: #1e3a8a; }
+  .n5 { color: #7f1d1d; }
+  .n6 { color: #0e7490; }
+  .n7 { color: #111827; }
+  .n8 { color: #6b7280; }
+
+  /* ---- 棋盘下方工具条 ---- */
+  .board-tools {
+    display: none;
+    margin-top: 14px;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .best-line { font-size: 14px; color: #6b7280; }
+  .best-line b { color: #d97706; font-weight: 700; }
+  .best-line[hidden] { display: none; }
+
+  /* ============ 玩法说明 ============ */
+  .help {
+    margin-top: 26px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 24px 28px;
+  }
+
+  .help h2 {
+    font-size: 19px;
+    margin-bottom: 12px;
+    color: #111827;
+  }
+
+  .help ul { list-style: none; display: grid; gap: 8px; }
+
+  .help li {
+    position: relative;
+    padding-left: 22px;
+    color: #374151;
+    font-size: 14.5px;
+  }
+
+  .help li::before {
+    content: "▸";
+    position: absolute;
+    left: 0;
+    color: #059669;
+  }
+
+  .help kbd {
+    background: #f3f4f6;
+    border: 1px solid #d1d5db;
+    border-radius: 5px;
+    padding: 1px 7px;
+    font-size: 12.5px;
+    font-family: Consolas, monospace;
+    color: #374151;
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 34px;
+    color: #9ca3af;
+    font-size: 13px;
+  }
+
+  /* ============ Toast 提示 ============ */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 36px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(17, 24, 39, .95);
+    border: 1px solid rgba(96, 165, 250, .5);
+    color: #f9fafb;
+    padding: 12px 26px;
+    border-radius: 999px;
+    font-size: 15px;
+    opacity: 0;
+    transition: all .25s ease;
+    z-index: 99;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .25);
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ============ 响应式 ============ */
+  @media (max-width: 768px) {
+    .board-tools { display: flex; }
+    .site-header { padding-top: 32px; }
+    .game-card { padding: 14px; }
+  }
+
+  @media (max-width: 600px) {
+    :root { --cell: 26px; }
+    .counter { font-size: 22px; min-width: 66px; }
+    #reset-btn { padding: 8px 20px; font-size: 14px; }
+  }
+
+  @media (max-width: 420px) {
+    :root { --cell: 22px; }
+    .help { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ===== 站点头部 ===== -->
+  <header class="site-header">
+    <h1>经典扫雷<span class="en">MINESWEEPER</span></h1>
+    <p>左键挖掘、右键插旗，排除所有地雷即可获胜 · 支持经典模式与计时模式</p>
+  </header>
+
+  <main>
+    <!-- ===== 游戏区 ===== -->
+    <section class="game-card">
+
+      <!-- 模式切换 -->
+      <div class="mode-bar">
+        <button class="mode-btn active" data-mode="classic" type="button">经典模式</button>
+        <button class="mode-btn" data-mode="timed" type="button">计时模式</button>
+      </div>
+
+      <!-- 难度选择 -->
+      <div class="difficulty-bar">
+        <button class="diff-btn active" data-diff="beginner" type="button">初级 9×9 / 10雷</button>
+        <button class="diff-btn" data-diff="intermediate" type="button">中级 16×16 / 40雷</button>
+        <button class="diff-btn" data-diff="expert" type="button">高级 16×30 / 99雷</button>
+        <button class="diff-btn" data-diff="custom" type="button">自定义</button>
+
+        <form id="custom-form" class="custom-form" hidden>
+          <label>行数
+            <input id="cf-rows" type="number" min="5" max="24" value="10">
+          </label>
+          <label>列数
+            <input id="cf-cols" type="number" min="5" max="40" value="10">
+          </label>
+          <label>雷数
+            <input id="cf-mines" type="number" min="1" value="15">
+          </label>
+          <button class="custom-start" type="submit">开始游戏</button>
+        </form>
+      </div>
+
+      <!-- 复古面板 -->
+      <div class="retro-panel">
+        <div class="hud">
+          <div class="counter" id="mine-counter">010</div>
+          <button id="reset-btn" type="button">重置</button>
+          <div class="counter placeholder" id="timer">000</div>
+        </div>
+
+        <div class="board-wrap">
+          <div class="board" id="board" role="grid" aria-label="扫雷棋盘"></div>
+        </div>
+      </div>
+
+      <!-- 移动端成绩行 -->
+      <div class="board-tools">
+        <span class="best-line" id="best-line" hidden>当前难度最佳：<b id="best-value">--</b></span>
+      </div>
+      <p class="best-line" style="text-align:center;margin-top:12px" id="best-line-desktop" hidden>当前难度最佳：<b id="best-value-desktop">--</b></p>
+    </section>
+
+    <!-- ===== 玩法说明 ===== -->
+    <section class="help">
+      <h2>玩法说明</h2>
+      <ul>
+        <li><kbd>左键</kbd>揭开格子，格子上的数字表示其周围 8 格中隐藏的地雷数量。</li>
+        <li><kbd>右键</kbd>在未揭开的格子上插旗 / 取消旗，用来标记你判断的地雷；手机端长按格子插旗，再次长按同一格取消旗。</li>
+        <li>在已揭开的数字上<kbd>双击</kbd>（或鼠标左右键同时按下、按中键），当周围旗数与数字相等时，会快速揭开其余格子。</li>
+        <li><b>经典模式</b>不计时、不记录成绩，适合休闲练习；<b>计时模式</b>从第一次点击开始计时，通关后保存各难度最佳成绩。</li>
+        <li>第一次点击永远安全。揭开全部非雷格子即胜利，误点地雷则失败，点「重置」可随时重新开始。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>© 2026 个人扫雷小游戏 · 纯 HTML / CSS / JavaScript 单文件实现</footer>
+
+  <div class="toast" id="toast" hidden></div>
+
+<script>
+/* =====================================================
+ * 经典扫雷游戏逻辑
+ * ===================================================== */
+const DIFFICULTIES = {
+  beginner:     { rows: 9,  cols: 9,  mines: 10 },
+  intermediate: { rows: 16, cols: 16, mines: 40 },
+  expert:       { rows: 16, cols: 30, mines: 99 }
+};
+const BEST_KEY = 'minesweeper-best-v1';
+
+const boardEl = document.getElementById('board');
+const mineCounterEl = document.getElementById('mine-counter');
+const timerEl = document.getElementById('timer');
+const resetBtn = document.getElementById('reset-btn');
+const customForm = document.getElementById('custom-form');
+const toastEl = document.getElementById('toast');
+const bestLineEl = document.getElementById('best-line');
+const bestLineDesktopEl = document.getElementById('best-line-desktop');
+const bestValueEl = document.getElementById('best-value');
+const bestValueDesktopEl = document.getElementById('best-value-desktop');
+
+let config = { ...DIFFICULTIES.beginner };
+let currentDiff = 'beginner';
+let gameMode = 'classic';       // classic（不计时） | timed（计时）
+let grid = [];
+let gameState = 'ready';        // ready | playing | won | lost
+let flagCount = 0;
+let revealedCount = 0;
+let seconds = 0;
+let timerId = null;
+
+/* ---------- 工具函数 ---------- */
+function inBounds(r, c) {
+  return r >= 0 && r < config.rows && c >= 0 && c < config.cols;
+}
+
+function neighbors(r, c) {
+  const list = [];
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = r + dr, nc = c + dc;
+      if (inBounds(nr, nc)) list.push([nr, nc]);
+    }
+  }
+  return list;
+}
+
+function pad3(n) {
+  if (n < 0) return '-' + String(Math.min(99, -n)).padStart(2, '0');
+  return String(Math.min(999, n)).padStart(3, '0');
+}
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.hidden = false;
+  requestAnimationFrame(() => toastEl.classList.add('show'));
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => {
+    toastEl.classList.remove('show');
+    setTimeout(() => { toastEl.hidden = true; }, 260);
+  }, 2400);
+}
+
+/* ---------- 新游戏 ---------- */
+function newGame(diffKey, customCfg) {
+  currentDiff = diffKey;
+  config = customCfg ? { ...customCfg } : { ...DIFFICULTIES[diffKey] };
+
+  grid = [];
+  for (let r = 0; r < config.rows; r++) {
+    const row = [];
+    for (let c = 0; c < config.cols; c++) {
+      row.push({ mine: false, revealed: false, flagged: false, adj: 0, exploded: false, wrong: false });
+    }
+    grid.push(row);
+  }
+
+  gameState = 'ready';
+  flagCount = 0;
+  revealedCount = 0;
+  seconds = 0;
+  stopTimer();
+  timerEl.textContent = '000';
+  mineCounterEl.textContent = pad3(config.mines);
+  resetBtn.textContent = '重置';
+
+  // 经典模式计时器占位隐藏，计时模式显示
+  timerEl.classList.toggle('placeholder', gameMode === 'classic');
+
+  applyCellSize();
+  renderBoard();
+  updateBestDisplay();
+}
+
+/* 根据列数选择格子尺寸（移动端由媒体查询覆盖） */
+function applyCellSize() {
+  let size = 34;
+  if (config.cols >= 24) size = 26;
+  else if (config.cols >= 16) size = 30;
+  document.documentElement.style.setProperty('--cell', size + 'px');
+  boardEl.style.setProperty('--cols', config.cols);
+}
+
+/* ---------- 渲染 ---------- */
+function renderBoard() {
+  boardEl.style.gridTemplateColumns = 'repeat(' + config.cols + ', var(--cell))';
+  const frag = document.createDocumentFragment();
+  for (let r = 0; r < config.rows; r++) {
+    for (let c = 0; c < config.cols; c++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cell';
+      btn.dataset.r = r;
+      btn.dataset.c = c;
+      frag.appendChild(btn);
+    }
+  }
+  boardEl.innerHTML = '';
+  boardEl.appendChild(frag);
+}
+
+function renderCell(r, c) {
+  const cell = grid[r][c];
+  const el = boardEl.children[r * config.cols + c];
+  el.className = 'cell';
+  el.textContent = '';
+
+  if (cell.revealed) {
+    el.classList.add('open');
+    if (cell.mine) {
+      el.textContent = '💣';
+      if (cell.exploded) el.classList.add('exploded');
+    } else if (cell.adj > 0) {
+      el.textContent = String(cell.adj);
+      el.classList.add('n' + cell.adj);
+    }
+  } else if (cell.flagged) {
+    el.textContent = '🚩';
+    if (cell.wrong) el.classList.add('wrong');
+  }
+}
+
+function renderAll() {
+  for (let r = 0; r < config.rows; r++) {
+    for (let c = 0; c < config.cols; c++) renderCell(r, c);
+  }
+}
+
+/* ---------- 布雷（首击安全：排除点击格及其邻居） ---------- */
+function placeMines(safeR, safeC) {
+  const safeSet = new Set();
+  safeSet.add(safeR * config.cols + safeC);
+  neighbors(safeR, safeC).forEach(([nr, nc]) => safeSet.add(nr * config.cols + nc));
+
+  const pool = [];
+  for (let i = 0; i < config.rows * config.cols; i++) {
+    if (!safeSet.has(i)) pool.push(i);
+  }
+
+  // Fisher–Yates 洗牌
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  const mineTotal = Math.min(config.mines, pool.length);
+  for (let i = 0; i < mineTotal; i++) {
+    const idx = pool[i];
+    grid[Math.floor(idx / config.cols)][idx % config.cols].mine = true;
+  }
+
+  // 计算每格周围雷数
+  for (let r = 0; r < config.rows; r++) {
+    for (let c = 0; c < config.cols; c++) {
+      if (grid[r][c].mine) continue;
+      grid[r][c].adj = neighbors(r, c).filter(([nr, nc]) => grid[nr][nc].mine).length;
+    }
+  }
+}
+
+/* ---------- 计时器 ---------- */
+function startTimer() {
+  stopTimer();
+  timerId = setInterval(() => {
+    seconds++;
+    if (seconds >= 999) { seconds = 999; stopTimer(); }
+    timerEl.textContent = pad3(seconds);
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerId !== null) {
+    clearInterval(timerId);
+    timerId = null;
+  }
+}
+
+/* ---------- 揭开格子 ---------- */
+function reveal(r, c) {
+  if (gameState === 'won' || gameState === 'lost') return;
+  const start = grid[r][c];
+  if (start.revealed || start.flagged) return;
+
+  if (gameState === 'ready') {
+    placeMines(r, c);
+    gameState = 'playing';
+    if (gameMode === 'timed') startTimer();
+  }
+
+  if (start.mine) {
+    start.revealed = true;
+    start.exploded = true;
+    loseGame();
+    return;
+  }
+
+  // 洪水填充展开空白区域
+  const stack = [[r, c]];
+  while (stack.length) {
+    const [cr, cc] = stack.pop();
+    const cur = grid[cr][cc];
+    if (cur.revealed || cur.flagged) continue;
+    cur.revealed = true;
+    revealedCount++;
+    if (cur.adj === 0) {
+      neighbors(cr, cc).forEach(([nr, nc]) => {
+        const n = grid[nr][nc];
+        if (!n.revealed && !n.flagged && !n.mine) stack.push([nr, nc]);
+      });
+    }
+  }
+
+  renderAll();
+  checkWin();
+}
+
+/* ---------- 插旗 ---------- */
+function toggleFlag(r, c) {
+  if (gameState === 'won' || gameState === 'lost') return;
+  const cell = grid[r][c];
+  if (cell.revealed) return;
+
+  cell.flagged = !cell.flagged;
+  flagCount += cell.flagged ? 1 : -1;
+  mineCounterEl.textContent = pad3(config.mines - flagCount);
+  renderCell(r, c);
+}
+
+/* ---------- 和弦：数字周围旗数满足时快速展开 ---------- */
+function chord(r, c) {
+  if (gameState !== 'playing') return;
+  const cell = grid[r][c];
+  if (!cell.revealed || cell.adj === 0) return;
+
+  let flags = 0;
+  const hidden = [];
+  neighbors(r, c).forEach(([nr, nc]) => {
+    const n = grid[nr][nc];
+    if (n.flagged) flags++;
+    else if (!n.revealed) hidden.push([nr, nc]);
+  });
+
+  if (flags !== cell.adj) return;
+
+  // 旗标错了：隐藏格中有雷则爆炸
+  let hitMine = false;
+  hidden.forEach(([nr, nc]) => {
+    const n = grid[nr][nc];
+    if (n.mine) {
+      n.revealed = true;
+      n.exploded = true;
+      hitMine = true;
+    }
+  });
+
+  if (hitMine) {
+    loseGame();
+    return;
+  }
+
+  hidden.forEach(([nr, nc]) => reveal(nr, nc));
+  renderAll();
+  checkWin();
+}
+
+/* ---------- 胜负 ---------- */
+function checkWin() {
+  if (gameState !== 'playing') return;
+  if (revealedCount !== config.rows * config.cols - config.mines) return;
+
+  gameState = 'won';
+  stopTimer();
+
+  // 自动给所有雷插旗
+  for (let r = 0; r < config.rows; r++) {
+    for (let c = 0; c < config.cols; c++) {
+      const cell = grid[r][c];
+      if (cell.mine && !cell.flagged) {
+        cell.flagged = true;
+        flagCount++;
+      }
+    }
+  }
+  mineCounterEl.textContent = '000';
+  renderAll();
+  saveBest();
+}
+
+function loseGame() {
+  gameState = 'lost';
+  stopTimer();
+
+  for (let r = 0; r < config.rows; r++) {
+    for (let c = 0; c < config.cols; c++) {
+      const cell = grid[r][c];
+      if (cell.mine && !cell.flagged) cell.revealed = true;
+      if (!cell.mine && cell.flagged) cell.wrong = true;
+    }
+  }
+  renderAll();
+  showToast('💥 踩到地雷了，点「重置」再来一局吧');
+}
+
+/* ---------- 最佳成绩（localStorage，仅计时模式） ---------- */
+function loadBestMap() {
+  try {
+    return JSON.parse(localStorage.getItem(BEST_KEY)) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveBest() {
+  if (gameMode === 'classic') {
+    showToast('🎉 通关成功！');
+    return;
+  }
+  if (currentDiff === 'custom') {
+    showToast('🎉 通关成功！用时 ' + seconds + ' 秒（自定义难度不记录成绩）');
+    return;
+  }
+  const map = loadBestMap();
+  if (typeof map[currentDiff] !== 'number' || seconds < map[currentDiff]) {
+    map[currentDiff] = seconds;
+    localStorage.setItem(BEST_KEY, JSON.stringify(map));
+    showToast('🏆 新纪录！用时 ' + seconds + ' 秒');
+  } else {
+    showToast('🎉 通关成功！用时 ' + seconds + ' 秒');
+  }
+  updateBestDisplay();
+}
+
+function updateBestDisplay() {
+  const showBest = gameMode === 'timed';
+  bestLineEl.hidden = !showBest;
+  bestLineDesktopEl.hidden = !showBest;
+
+  if (showBest) {
+    const map = loadBestMap();
+    const val = currentDiff === 'custom' ? null : map[currentDiff];
+    const text = typeof val === 'number' ? val + ' 秒' : '--';
+    bestValueEl.textContent = text;
+    bestValueDesktopEl.textContent = text;
+  }
+}
+
+/* =====================================================
+ * 事件绑定（桌面端）
+ * ===================================================== */
+function cellFromEvent(e) {
+  const el = e.target.closest('.cell');
+  if (!el || !boardEl.contains(el)) return null;
+  return { r: Number(el.dataset.r), c: Number(el.dataset.c) };
+}
+
+// 屏蔽棋盘右键菜单
+boardEl.addEventListener('contextmenu', e => e.preventDefault());
+
+boardEl.addEventListener('mousedown', e => {
+  const pos = cellFromEvent(e);
+  if (!pos) return;
+  if (e.button === 1) {           // 中键：和弦
+    e.preventDefault();
+    chord(pos.r, pos.c);
+  }
+});
+
+boardEl.addEventListener('mouseup', e => {
+  const pos = cellFromEvent(e);
+  if (!pos) return;
+
+  if (e.button === 0) {           // 左键
+    if ((e.buttons & 2) !== 0) chord(pos.r, pos.c);   // 右键仍按着 → 和弦
+    else reveal(pos.r, pos.c);
+  } else if (e.button === 2) {    // 右键
+    if ((e.buttons & 1) !== 0) chord(pos.r, pos.c);   // 左键仍按着 → 和弦
+    else toggleFlag(pos.r, pos.c);
+  }
+});
+
+boardEl.addEventListener('dblclick', e => {
+  const pos = cellFromEvent(e);
+  if (pos) chord(pos.r, pos.c);
+});
+
+/* =====================================================
+ * 事件绑定（移动端触摸）
+ * ===================================================== */
+let longPressTimer = null;
+let longPressFired = false;
+
+boardEl.addEventListener('touchstart', e => {
+  const el = e.target.closest('.cell');
+  if (!el) return;
+  longPressFired = false;
+  const r = Number(el.dataset.r), c = Number(el.dataset.c);
+
+  longPressTimer = setTimeout(() => {
+    longPressFired = true;
+    if (navigator.vibrate) navigator.vibrate(30);
+    toggleFlag(r, c);
+  }, 380);
+}, { passive: true });
+
+boardEl.addEventListener('touchmove', () => {
+  clearTimeout(longPressTimer);
+}, { passive: true });
+
+boardEl.addEventListener('touchend', e => {
+  clearTimeout(longPressTimer);
+  if (longPressFired) {
+    e.preventDefault();
+    return;
+  }
+  const t = e.changedTouches[0];
+  const el = document.elementFromPoint(t.clientX, t.clientY);
+  const cellEl = el && el.closest('.cell');
+  if (cellEl && boardEl.contains(cellEl)) {
+    e.preventDefault();
+    const r = Number(cellEl.dataset.r), c = Number(cellEl.dataset.c);
+    reveal(r, c);
+  }
+}, { passive: false });
+
+/* ---------- 模式切换（经典 / 计时） ---------- */
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (btn.classList.contains('active')) return;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    gameMode = btn.dataset.mode;
+    newGame(currentDiff);
+  });
+});
+
+/* ---------- 难度切换 ---------- */
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const key = btn.dataset.diff;
+
+    if (key === 'custom') {
+      customForm.hidden = false;
+      return;
+    }
+    customForm.hidden = true;
+    newGame(key);
+  });
+});
+
+/* ---------- 自定义表单 ---------- */
+customForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const rows = Number(document.getElementById('cf-rows').value);
+  const cols = Number(document.getElementById('cf-cols').value);
+  let mines = Number(document.getElementById('cf-mines').value);
+
+  if (!Number.isFinite(rows) || !Number.isFinite(cols) || !Number.isFinite(mines) ||
+      rows < 5 || rows > 24 || cols < 5 || cols > 40 || mines < 1) {
+    showToast('⚠️ 请输入有效范围：行 5–24、列 5–40、雷数至少 1');
+    return;
+  }
+
+  const maxMines = rows * cols - 9;
+  if (mines > maxMines) {
+    showToast('⚠️ 雷数最多为 ' + maxMines + '（需保留首击安全区）');
+    return;
+  }
+
+  newGame('custom', { rows, cols, mines });
+});
+
+/* ---------- 重置按钮 ---------- */
+resetBtn.addEventListener('click', () => {
+  newGame(currentDiff);
+});
+
+/* ---------- 启动 ---------- */
+newGame('beginner');
+</script>
+</body>
+</html>

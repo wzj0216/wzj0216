@@ -1,0 +1,42 @@
+{
+  "id": "prism_image_to_image_1",
+  "pluginKey": "@official-plugins/ai-image-to-image",
+  "pluginVersion": "1.0.23",
+  "name": "PRISM 图生图",
+  "description": "基于参考图与指令生成新图片",
+  "icon": "https://lf3-static.bytednsdoc.com/obj/eden-cn/fzgeh7nuhfboznulog/image_to_image.svg",
+  "paramsSchema": {
+    "type": "object",
+    "properties": {
+      "prompt": {
+        "type": "string",
+        "description": "图片修改要求提示词"
+      },
+      "reference_images": {
+        "type": "array",
+        "format": "plugin-image-url",
+        "description": "参考图片（1-5张）",
+        "items": {
+          "type": "string"
+        }
+      },
+      "ratio": {
+        "type": "string",
+        "description": "图片比例，支持的值：1:1、4:3、3:4、16:9、9:16、3:2、2:3"
+      }
+    },
+    "required": [
+      "prompt",
+      "reference_images"
+    ]
+  },
+  "formValue": {
+    "prompt": "{{input.prompt}}",
+    "ratio": "{{input.ratio}}",
+    "referenceImages": "{{input.reference_images}}",
+    "watermark": true
+  },
+  "createdAt": 1797257033873,
+  "updatedAt": 1797257033873,
+  "createdBy": 0
+}

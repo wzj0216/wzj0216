@@ -1,0 +1,48 @@
+# ===== 依赖目录 =====
+node_modules/
+**/node_modules/
+
+# ===== 构建产物 =====
+dist/
+build/
+**/dist/
+**/build/
+*.tsbuildinfo
+.swc/
+
+# ===== 本地环境变量与密钥（prism 自带的 .env 仅含日志配置，予以保留） =====
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ===== 日志 =====
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ===== 测试覆盖率 =====
+coverage/
+*.lcov
+
+# ===== IDE / 编辑器 =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ===== 操作系统杂项 =====
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ===== 临时目录 =====
+tmp/
+temp/
+.playwright-cli/

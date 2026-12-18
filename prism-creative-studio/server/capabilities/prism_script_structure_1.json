@@ -1,0 +1,58 @@
+{
+  "id": "prism_script_structure_1",
+  "pluginKey": "@official-plugins/ai-text-to-json",
+  "pluginVersion": "1.0.26",
+  "name": "PRISM 剧本结构",
+  "description": "把用户的故事设定文本整理成 AI 漫剧需要的结构化数据，包含标题、梗概、角色、场景、分镜等字段。",
+  "icon": "https://lf3-static.bytednsdoc.com/obj/eden-cn/LMfspH/ljhwZthlaukjlkulzlp/miao/ai-text-to-json.svg",
+  "paramsSchema": {
+    "type": "object",
+    "properties": {
+      "story_text": {
+        "type": "string",
+        "description": "用户提供的故事设定文本，包含角色、场景、剧情等信息"
+      }
+    },
+    "required": [
+      "story_text"
+    ]
+  },
+  "formValue": {
+    "prompt": "你是一位专业的漫剧剧本策划与分镜设计师，擅长将故事设定转化为可直接用于 AI 漫剧制作的结构化剧本数据。\n\n请仔细阅读以下故事设定文本，将其整理为完整的漫剧剧本结构：\n{{input.story_text}}\n\n输出要求：\n1. title：提炼一个简洁有力、有吸引力的故事标题（不超过20字）\n2. logline：用一句话概括故事核心冲突与主线（不超过50字）\n3. characters：提取/设计主要角色列表（至少2个，最多6个），每个角色包含：\n   - name：角色姓名\n   - description：性格特点与身份背景（50-100字）\n   - appearance：外貌造型描述（发型、服装、特征等，便于AI绘图，50-100字）\n4. scenes：提取/设计主要场景列表（至少2个，最多8个），每个场景包含：\n   - name：场景名称（如\"深夜小巷\"、\"学校天台\"）\n   - description：场景环境与光线氛围描述（便于AI绘图，50-100字）\n5. shots：设计分镜列表（至少6个，最多20个），按剧情顺序排列，每个分镜包含：\n   - index：镜号（从1开始的连续数字）\n   - shotSize：景别（如：远景/全景/中景/近景/特写/大特写）\n   - cameraMove：运镜方式（如：固定/推/拉/摇/移/跟/升降）\n   - description：画面内容详细描述（角色动作、表情、位置关系，便于AI绘图，30-80字）\n   - dialogue：该镜头中的台词（无台词则填空字符串）\n   - duration：该镜头建议时长（秒，整数，2-10秒之间）\n\n注意事项：\n- 分镜要体现完整的叙事节奏，包含起承转合\n- 景别和运镜要服务于情绪表达和叙事重点\n- 角色外貌描述要前后一致，便于保持画风统一\n- 场景描述要具体，包含时间、光线、氛围等要素",
+    "jsonStructure": [
+      {
+        "name": "title",
+        "paramType": "String",
+        "paramDescription": "故事标题，简洁有力，不超过20字"
+      },
+      {
+        "name": "logline",
+        "paramType": "String",
+        "paramDescription": "一句话梗概，概括故事核心冲突与主线，不超过50字"
+      },
+      {
+        "name": "characters",
+        "paramType": "Array",
+        "paramDescription": "角色列表，items schema: {name: string(角色姓名), description: string(性格与身份描述), appearance: string(外貌造型描述)}"
+      },
+      {
+        "name": "scenes",
+        "paramType": "Array",
+        "paramDescription": "场景列表，items schema: {name: string(场景名称), description: string(场景与光线氛围描述)}"
+      },
+      {
+        "name": "shots",
+        "paramType": "Array",
+        "paramDescription": "分镜列表，按剧情顺序排列，items schema: {index: Number(镜号), shotSize: string(景别，如远景/全景/中景/近景/特写), cameraMove: string(运镜方式，如固定/推/拉/摇/移), description: string(画面内容描述), dialogue: string(台词), duration: Number(时长秒数)}"
+      }
+    ],
+    "modelID": "2015",
+    "modelParams": {
+      "maxTokens": 8192,
+      "temperature": 0.5
+    }
+  },
+  "createdAt": 1797257082491,
+  "updatedAt": 1797257082491,
+  "createdBy": 0
+}
